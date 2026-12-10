@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistema ON 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vitrine tecnológica da Alternativa Tech, confiante e limpa.
+   IDEA: maquete isométrica de data center, uma ilha de servidores ligada por fluxos de dados.
+   PICTURE: cena 3D em tela cheia; cada produto é uma plataforma com servidores, o Sistema Integrado no centro.
+   COLOUR and TYPE: azul tech #031A3A/#082957, laranja tech #FF6900, céu #4FB3FF, verde-água #5EE0C1; Montserrat.
+   LAYOUT: cena ocupa tudo; título no canto, legenda embaixo, painel do produto à direita (embaixo no celular). */
+:root{color-scheme:dark;--bg:#031A3A;--bg2:#082957;--ink:#EAF2FF;--mut:#9FB3D1;--or:#FF6900;--sky:#4FB3FF;--tea:#5EE0C1;--gr:#8A97AD;--card:rgba(6,30,66,.88);--line:rgba(143,190,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 35%,#0b3a78 0%,#082957 35%,#031A3A 75%);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;padding:6px 11px;border-radius:999px;background:rgba(3,26,58,.82);border:1px solid var(--c);font-size:13px;font-weight:500;color:#fff;transition:opacity .35s,border-color .2s;display:flex;gap:7px;align-items:center}
+.lbl i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.lbl:hover,.lbl:focus-visible{outline:none;background:#0d3f80}
+.lbl.dim{opacity:.18}
+.lbl.big{font-size:15px;padding:8px 14px}
+header{position:fixed;left:max(3vw,16px);top:max(3vh,16px);max-width:min(440px,80vw);pointer-events:none}
+h1{margin:0;font-size:clamp(28px,4vw,46px);line-height:1.05;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h1 span{color:var(--or)}
+header p{margin:8px 0 14px;color:var(--mut);font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+button{font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:rgba(8,41,87,.85);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--sky)}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button.pri{background:var(--or);border-color:var(--or);color:#fff}
+.legend{position:fixed;left:max(3vw,16px);bottom:max(3vh,16px);display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);max-width:min(560px,90vw);pointer-events:none}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.hint{position:fixed;right:max(3vw,16px);bottom:max(3vh,16px);font-size:13px;color:var(--mut);pointer-events:none}
+#panel{position:fixed;right:max(2vw,14px);top:max(3vh,16px);bottom:max(3vh,16px);width:min(400px,92vw);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 24px;overflow-y:auto;transform:translateX(110%);transition:transform .45s cubic-bezier(.2,.8,.2,1);backdrop-filter:blur(6px)}
+#panel.on{transform:none}
+#panel .x{position:absolute;right:12px;top:12px;width:44px;padding:0;font-size:20px}
+#panel h2{margin:4px 50px 6px 0;font-size:28px;line-height:1.1;font-weight:700}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tag{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;border:1px solid var(--c);color:var(--c)}
+#panel p{margin:0 0 14px;color:#d6e3f7}
+#panel h3{margin:18px 0 8px;font-size:13px;font-weight:500;color:var(--mut)}
+#panel ul{margin:0;padding-left:18px;color:#d6e3f7}
+#panel li{margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:auto;padding:8px 12px;font-size:13px;text-align:left;border-radius:10px;display:block}
+.chip b{display:block;font-weight:500}
+.chip small{color:var(--mut);font-size:12px}
+#panel a{color:var(--sky);word-break:break-all}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:22px}
+@media(max-width:700px){
+ header p{display:none}
+ #panel{top:auto;left:10px;right:10px;width:auto;height:52vh;transform:translateY(110%)}
+ .hint{display:none}
+ .legend{bottom:10px;font-size:12px}
+ .lbl{font-size:12px;padding:4px 9px}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Maquete 3D interativa dos produtos do Sistema ON"></div>
+<div id="labels"></div>
+<header>
+ <h1>Sistema <span>ON</span></h1>
+ <p>Um ecossistema, uma base de dados. Clique em qualquer produto para aproximar e ver o que ele faz e com quem conversa. Desenvolvido pela Alternativa Tech.</p>
+ <div class="btns">
+  <button class="pri" id="tour">Apresentar</button>
+  <button id="home">Visão geral</button>
+ </div>
+</header>
+<div class="legend">
+ <span><i style="background:#FF6900"></i>Cliente e síndico</span>
+ <span><i style="background:#4FB3FF"></i>Operação em campo</span>
+ <span><i style="background:#5EE0C1"></i>Pessoas e treinamento</span>
+ <span><i style="background:#8A97AD"></i>A definir</span>
+ <span>Pontos laranja: dados indo para a base · azuis: voltando</span>
+</div>
+<div class="hint">Arraste para girar · role para aproximar</div>
+<aside id="panel" aria-live="polite"><button class="x" id="close" aria-label="Fechar">×</button><div id="pc"></div></aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const C={core:'#FF6900',hub:'#4FB3FF',cli:'#FF6900',op:'#4FB3FF',pes:'#5EE0C1',pend:'#8A97AD'};
+const GN={core:'Desenvolvedora',hub:'Núcleo',cli:'Cliente e síndico',op:'Operação em campo',pes:'Pessoas e treinamento',pend:'A definir'};
+const N=[
+{id:'tech',name:'Alternativa Tech',g:'core',st:'Desenvolvedora',desc:'A casa de tecnologia que projeta, desenvolve e mantém todos os produtos do Sistema ON: sistemas, inteligência artificial, automação e integrações.',does:['Arquitetura e desenvolvimento de todos os módulos','Agentes de IA: Ava (atendente) e Sindy (síndico)','Identidade própria: azul tech e laranja tech','Licencia a tecnologia para a Alternativa Serviços e o mercado']},
+{id:'hub',name:'Sistema Integrado',g:'hub',st:'Em produção',desc:'A base única onde todos os produtos leem e gravam. Cada informação nasce uma vez e aparece para quem precisa: gestão, fiscal, colaborador ou síndico.',does:['Cerca de 60 módulos e 567 ações de API','13 setores e 67 telas mapeadas','Banco Supabase (Postgres) com funções Netlify','Cadastros centrais: clientes, postos, colaboradores, escalas'],link:'https://alternativasistema.com'},
+{id:'on',name:'Alternativa ON',g:'cli',st:'Em produção',shape:'screen',desc:'Portal de informação e conexão do cliente e do síndico. "Fique por dentro. Fique ON!" O condomínio acompanha em tempo real o serviço prestado.',does:['11 telas para o cliente acompanhar a operação','Portaria ao vivo (depende das câmeras nos postos)','Informativo pelo WhatsApp','Prioridade técnica: segurança de acesso (RLS) antes de abrir para mais síndicos'],link:'https://gestaocondominialalternativa.netlify.app/'},
+{id:'sindico',name:'Síndico ON',g:'cli',st:'MVP especificado',shape:'screen',desc:'Plataforma SaaS para síndicos, com área pública e privada, multi-condomínio. O síndico entra uma vez e vê tudo.',does:['Login único com o Alternativa ON','Planos sugeridos: Grátis, Profissional R$ 49,90, PRO R$ 89,90 e Gestão R$ 149,90','Piloto via ASSINPRO e flat de 67 unidades','Assistente Sindy para a rotina do síndico']},
+{id:'condo',name:'Condomínio ON',g:'cli',st:'Mapeado',shape:'dome',desc:'Gestão do dia a dia do condomínio: comunicados, reservas, ocorrências e atendimento ao condômino. Ainda sem registro próprio com esse nome.',does:['Hoje corresponde à gestão condominial do Alternativa ON','Conceitos DOMUS, LUME e DOMUS Stay como base','Atendimento inteligente ao condômino']},
+{id:'portaria',name:'Portaria ON',g:'op',st:'Mapeado',shape:'tower',desc:'Portaria digital: controle de acesso, visitantes e encomendas, com aviso automático ao morador.',does:['App Portaria Digital (PWA) com avisos pelo WhatsApp','Concierge AVA para atendimento','Alimenta a Portaria ao vivo do Alternativa ON','Celular da portaria também é o posto do ponto']},
+{id:'limpeza',name:'Limpeza ON',g:'op',st:'Mapeado',shape:'tower',desc:'Gestão da limpeza profissional: tarefas, POPs, cartões QR por ambiente e inspeção de qualidade.',does:['Alternativa Conecta (22 módulos) e Alternativa Clean','Cartões QR por ambiente e fichas de tarefa','POPs e base de conhecimento especialista','Inspeções que alimentam a fiscalização']},
+{id:'fisc',name:'Fiscalização ON',g:'op',st:'Mapeado',shape:'tower',desc:'O olhar do fiscal e do supervisor em campo. Regra de ouro: registrou, notificou, cobrou.',does:['Fiscal e supervisor com papéis separados','Rondas com QR, geolocalização ou NFC','Método 3S e Módulo Fiscal Inteligente','Monitoramento de fiscal para o gestor']},
+{id:'ponto',name:'Alterna Ponto',g:'pes',st:'Publicado · INPI',shape:'tower',desc:'Ponto do colaborador por crachá NFC e reconhecimento facial no celular da portaria, com confirmação no Portal do Colaborador.',does:['Crachá NFC + reconhecimento facial','Confirmação da marcação pelo colaborador','Registro de software no INPI (processo 512026010472-6)','Alimenta a folha no Departamento Pessoal'],link:'https://alterna-ponto.netlify.app/'},
+{id:'colab',name:'Portal do Colaborador',g:'pes',st:'Publicado',shape:'screen',desc:'O lugar do colaborador: documentos, contracheques, Código de Conduta, Regimento Interno e Política 2027 de assiduidade e premiação.',does:['Documentos e comunicados do DP','Código de Conduta e Regimento sempre à mão','Confirmação do ponto','Integração dos novos colaboradores'],link:'https://sistemacolaboradoresalternativa.netlify.app/'},
+{id:'play',name:'Alternativa Play',g:'pes',st:'Em desenvolvimento',shape:'dome',desc:'Treinamento em formato de jogo: cartas de aprendizagem baseadas no Código de Conduta e no Regimento Interno.',does:['60 cartas de aprendizagem','Aprovação com 80% no jogo e 90% no desafio','Aviso de conclusão para o supervisor','Versão física e digital']},
+{id:'vaguia',name:'VAGUIA',g:'pend',st:'A definir',shape:'ghost',desc:'Produto ainda sem descrição registrada. Assim que a função dele for definida, ele ganha forma aqui e as conexões aparecem.',does:['Aguardando definição do Paulo']}
+];
+const L=[['tech','hub','Desenvolve e mantém a base'],
+['on','hub','Lê a operação do condomínio'],['sindico','hub','Dados dos condomínios da carteira'],['condo','hub','Cadastros e ocorrências'],
+['portaria','hub','Acessos, visitantes, encomendas'],['limpeza','hub','Tarefas e inspeções'],['fisc','hub','Rondas e notificações'],
+['ponto','hub','Marcações para o DP'],['colab','hub','Documentos e comunicados'],['play','hub','Resultados de treinamento'],['vaguia','hub','A definir'],
+['sindico','on','Login único do síndico'],['portaria','on','Portaria ao vivo'],['ponto','colab','Confirmação do ponto']];
+const byId={};N.forEach(n=>byId[n.id]=n);
+
+const stage=document.getElementById('stage'),labels=document.getElementById('labels');
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(R.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,-200,400);
+const OFF=new THREE.Vector3(30,26,30);
+let F=36;
+const root=new THREE.Group();scene.add(root);
+
+scene.add(new THREE.HemisphereLight(0x9fd0ff,0x031a3a,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(18,34,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:90});scene.add(sun);
+
+const col=h=>new THREE.Color(h);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.35,roughness:.55},o));
+const glow=(c,op=1)=>new THREE.MeshBasicMaterial({color:c,transparent:op<1,opacity:op});
+function box(w,h,d,m,x=0,y=0,z=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o}
+function edges(mesh,c,op=.9){const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:c,transparent:true,opacity:op}));e.position.copy(mesh.position);return e}
+
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(21,22,.8,72),M(0x062552,{metalness:.2,roughness:.8}));
+ground.position.y=-.65;ground.receiveShadow=true;root.add(ground);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(21,.07,8,120),glow(0x4FB3FF,.6));rim.rotation.x=Math.PI/2;rim.position.y=-.24;root.add(rim);
+const grid=new THREE.GridHelper(40,40,0x1f5fa8,0x123f78);grid.position.y=-.24;grid.material.transparent=true;grid.material.opacity=.45;root.add(grid);
+
+const hits=[],objs={},spinners=[];
+function rack(h,c,x,z,w=1.2){const g=new THREE.Group();const b=box(w,h,w,M(0x10386f),x,h/2+.25,z);g.add(b);g.add(edges(b,0x2a6fc0,.6));
+ for(let y=.55;y<h;y+=.55){const s=box(w+.02,.06,w+.02,glow(c),x,y+.25,z);s.castShadow=false;g.add(s)}return g}
+function makeNode(n,pos){
+ const g=new THREE.Group();g.position.copy(pos);const c=col(C[n.g]);
+ const ghost=n.shape==='ghost';
+ const slabM=ghost?M(0x0b2f63,{transparent:true,opacity:.35}):M(0x0b2f63);
+ const slab=box(3.4,.5,3.4,slabM,0,0,0);g.add(slab);g.add(edges(slab,c,ghost?.5:.95));
+ const top=box(3.0,.06,3.0,glow(c,ghost?.12:.22),0,.28,0);top.castShadow=false;g.add(top);
+ if(n.shape==='tower'){g.add(rack(2.4,c,-.65,-.55,.9));g.add(rack(1.8,c,.65,-.55,.9));g.add(rack(1.2,c,-.65,.75,.9))}
+ else if(n.shape==='screen'){const st=box(.2,1.1,.2,M(0x10386f),0,.8,0);g.add(st);const sc=box(2.5,1.5,.14,M(0x0d2c5a),0,2,0);g.add(sc);g.add(edges(sc,c));
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.3),glow(c,.35));f.position.set(0,2,.08);g.add(f);
+  for(let i=0;i<3;i++){const bar=new THREE.Mesh(new THREE.PlaneGeometry(.35,.3+i*.3),glow(0xffffff,.8));bar.position.set(-.6+i*.5,1.6+(.3+i*.3)/2,.09);g.add(bar)}}
+ else if(n.shape==='dome'){const d=new THREE.Mesh(new THREE.SphereGeometry(1.2,32,16,0,Math.PI*2,0,Math.PI/2),M(0x10386f,{transparent:true,opacity:.85}));d.position.y=.25;d.castShadow=true;g.add(d);
+  const w=new THREE.Mesh(new THREE.SphereGeometry(1.22,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:c,wireframe:true,transparent:true,opacity:.5}));w.position.y=.25;g.add(w);
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),glow(c));core.position.y=.8;g.add(core)}
+ else if(ghost){const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshBasicMaterial({color:c,wireframe:true,transparent:true,opacity:.5}));b.position.y=1.3;g.add(b);spinners.push(b)}
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.75,.05,8,48),glow(c,.9));ring.position.y=ghost?3:3.3;ring.rotation.x=Math.PI/2;g.add(ring);spinners.push(ring);
+ g.traverse(o=>{if(o.isMesh){o.userData.id=n.id;hits.push(o)}});
+ root.add(g);objs[n.id]={g,n,head:ghost?3.6:4};
+}
+function makeHub(){
+ const n=byId.hub,g=new THREE.Group(),c=col(C.hub);
+ const a=box(8,.7,8,M(0x0b2f63),0,0,0);g.add(a);g.add(edges(a,c));
+ const b=box(6.2,.4,6.2,M(0x0e3a78),0,.55,0);g.add(b);g.add(edges(b,0xFF6900,.8));
+ [[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(([x,z],i)=>{const r=rack(2.8+(i%2)*.6,i%2?0xFF6900:0x4FB3FF,x,z,1.3);r.position.y=.5;g.add(r)});
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(1,1.1,3.4,32),M(0x123f80,{emissive:0x1a5fb8,emissiveIntensity:.6}));p.position.y=2.4;p.castShadow=true;g.add(p);
+ const pc=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,3.6,24),glow(0x8fd3ff,.9));pc.position.y=2.4;g.add(pc);
+ for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(1.7+i*.45,.05,8,64),glow(i===1?0xFF6900:0x4FB3FF,.85));t.position.y=4.6+i*.35;t.rotation.x=Math.PI/2+.25*(i-1);g.add(t);spinners.push(t)}
+ g.traverse(o=>{if(o.isMesh){o.userData.id='hub';hits.push(o)}});root.add(g);objs.hub={g,n,head:6.6};
+}
+function makeTech(){
+ const n=byId.tech,g=new THREE.Group();g.position.set(0,15,0);
+ const ico=new THREE.Mesh(new THREE.IcosahedronGeometry(2,0),M(0xFF6900,{emissive:0xff6900,emissiveIntensity:.35,flatShading:true}));g.add(ico);
+ const w=new THREE.Mesh(new THREE.IcosahedronGeometry(2.7,1),new THREE.MeshBasicMaterial({color:0x8fd3ff,wireframe:true,transparent:true,opacity:.35}));g.add(w);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(3.4,.06,8,80),glow(0xFF6900,.8));halo.rotation.x=Math.PI/2;g.add(halo);
+ spinners.push(ico,w,halo);
+ g.traverse(o=>{if(o.isMesh){o.userData.id='tech';hits.push(o)}});root.add(g);objs.tech={g,n,head:3.6};
+}
+makeHub();makeTech();
+const ring=N.filter(n=>!['tech','hub'].includes(n.id));
+ring.forEach((n,i)=>{const a=i/ring.length*Math.PI*2-Math.PI/2;makeNode(n,new THREE.Vector3(Math.cos(a)*14.5,0,Math.sin(a)*14.5))});
+
+const links=[],parts=[];
+const pGeo=new THREE.SphereGeometry(.17,10,8),hGeo=new THREE.SphereGeometry(.42,10,8);
+L.forEach(([a,b,why])=>{
+ const pa=objs[a].g.position.clone(),pb=objs[b].g.position.clone();
+ if(a==='tech'){pa.y-=2;pb.y+=5}else{pa.y+=.4;pb.y+=b==='hub'?1.2:.4}
+ const mid=pa.clone().lerp(pb,.5);mid.y+=a==='tech'?0:2.5+pa.distanceTo(pb)*.18;
+ const cv=new THREE.QuadraticBezierCurve3(pa,mid,pb);
+ const extra=b!=='hub';const c=extra?0xFF6900:(a==='vaguia'?0x8A97AD:0x4FB3FF);
+ const m=new THREE.Mesh(new THREE.TubeGeometry(cv,48,extra?.07:.055,6,false),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:extra?.7:.45}));
+ root.add(m);const lk={a,b,why,cv,m,base:m.material.opacity};links.push(lk);
+ const k=a==='vaguia'?1:3;
+ for(let i=0;i<k;i++){const dir=i%2?-1:1;const pc=dir>0?0xFF8A3D:0x8fd3ff;
+  const p=new THREE.Mesh(pGeo,glow(pc));const h=new THREE.Mesh(hGeo,new THREE.MeshBasicMaterial({color:pc,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));p.add(h);
+  root.add(p);parts.push({p,lk,t:i/k,dir,sp:.18+Math.random()*.1})}
+});
+
+const lbl={};
+Object.values(objs).forEach(({n})=>{const d=document.createElement('div');d.className='lbl'+(['hub','tech'].includes(n.id)?' big':'');d.tabIndex=0;d.setAttribute('role','button');
+ d.style.setProperty('--c',C[n.g]);d.innerHTML='<i></i>'+n.name;d.onclick=e=>{e.stopPropagation();stopTour();select(n.id)};
+ d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stopTour();select(n.id)}};labels.appendChild(d);lbl[n.id]=d});
+
+const tgt=new THREE.Vector3(0,3,0),tgtGoal=tgt.clone();let zoomGoal=1,sel=null,auto=true;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);F=w<700?52:w<1100?42:36;const a=w/h;cam.left=-F*a/2;cam.right=F*a/2;cam.top=F/2;cam.bottom=-F/2;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const panel=document.getElementById('panel'),pc=document.getElementById('pc');
+function conns(id){return links.filter(l=>l.a===id||l.b===id).map(l=>({o:l.a===id?l.b:l.a,why:l.why}))}
+function render(id){const n=byId[id],cs=conns(id);const order=N.map(x=>x.id),i=order.indexOf(id);
+ pc.innerHTML=`<div class="tags"><span class="tag" style="--c:${C[n.g]}">${GN[n.g]}</span><span class="tag" style="--c:#cfe0ff">${n.st}</span></div>
+ <h2>${n.name}</h2><p>${n.desc}</p><h3>O que faz</h3><ul>${n.does.map(x=>`<li>${x}</li>`).join('')}</ul>
+ <h3>Conversa com</h3><div class="chips">${cs.map(c=>`<button class="chip" data-go="${c.o}"><b>${byId[c.o].name}</b><small>${c.why}</small></button>`).join('')}</div>
+ ${n.link?`<h3>Acesso</h3><a href="${n.link}" target="_blank" rel="noopener">${n.link.replace(/^https?:\/\//,'')}</a>`:''}
+ <div class="nav"><button data-go="${order[(i-1+order.length)%order.length]}">Anterior</button><button data-go="${order[(i+1)%order.length]}">Próximo</button></div>`;
+ pc.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{stopTour();select(b.dataset.go)})}
+function focusSet(id){const set=new Set([id]);conns(id).forEach(c=>set.add(c.o));
+ links.forEach(l=>{const on=!id||l.a===id||l.b===id;l.m.material.opacity=on?(id?.9:l.base):.06});
+ parts.forEach(q=>q.p.visible=!id||q.lk.a===id||q.lk.b===id);
+ Object.entries(lbl).forEach(([k,d])=>d.classList.toggle('dim',!!id&&!set.has(k)))}
+function select(id){sel=id;auto=false;zoomGoal=id==='hub'?1.7:id==='tech'?1.9:2.3;render(id);panel.classList.add('on');panel.scrollTop=0;focusSet(id);location.hash=id}
+function clear(){sel=null;auto=true;zoomGoal=1;tgtGoal.set(0,3,0);panel.classList.remove('on');focusSet(null);history.replaceState(null,'',location.pathname+location.search)}
+document.getElementById('close').onclick=()=>{stopTour();clear()};
+document.getElementById('home').onclick=()=>{stopTour();clear()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopTour();clear()}});
+
+let tourT=null,tourI=0;const tb=document.getElementById('tour');
+function stopTour(){if(tourT){clearInterval(tourT);tourT=null;tb.textContent='Apresentar'}}
+tb.onclick=()=>{if(tourT){stopTour();return}const order=N.map(n=>n.id);tourI=0;select(order[0]);tb.textContent='Pausar';
+ tourT=setInterval(()=>{tourI=(tourI+1)%order.length;select(order[tourI])},7000)};
+
+let down=null,moved=0;const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+stage.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,r:root.rotation.y};moved=0;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x;moved=Math.max(moved,Math.abs(dx)+Math.abs(e.clientY-down.y));
+ if(moved>5){stage.classList.add('drag');root.rotation.y=down.r+dx*.006;auto=false}});
+stage.addEventListener('pointerup',e=>{stage.classList.remove('drag');const was=down;down=null;
+ if(was&&moved<=5){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,cam);
+  const h=ray.intersectObjects(hits,false)[0];stopTour();if(h)select(h.object.userData.id);else if(sel)clear()}
+ else if(!sel)setTimeout(()=>{if(!sel&&!down)auto=true},2500)});
+stage.addEventListener('wheel',e=>{e.preventDefault();zoomGoal=Math.min(3.5,Math.max(.6,zoomGoal*(e.deltaY>0?.9:1.1)))},{passive:false});
+
+Object.values(objs).forEach(({g},i)=>{g.userData.y0=g.position.y;g.userData.t0=.15+i*.09;g.scale.setScalar(.001)});
+const wp=new THREE.Vector3(),v=new THREE.Vector3(),rx=new THREE.Vector3(),uy=new THREE.Vector3();
+let last=performance.now(),T=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ Object.values(objs).forEach(({g})=>{const k=Math.min(1,Math.max(0,(T-g.userData.t0)/.7));const e=1-Math.pow(1-k,3);g.scale.setScalar(Math.max(.001,e))});
+ if(auto&&!reduce)root.rotation.y+=dt*.06;
+ spinners.forEach((s,i)=>{s.rotation.z+=dt*(.4+i%3*.2);if(s.geometry.type!=='TorusGeometry')s.rotation.y+=dt*.3});
+ objs.tech.g.position.y=15+Math.sin(T*1.2)*.4;
+ parts.forEach(q=>{q.t=(q.t+dt*q.sp*(reduce?.3:1))%1;q.p.position.copy(q.lk.cv.getPoint(q.dir>0?q.t:1-q.t))});
+ cam.zoom+=(zoomGoal-cam.zoom)*(1-Math.exp(-dt*3.5));cam.updateProjectionMatrix();
+ if(sel){const o=objs[sel];o.g.getWorldPosition(wp);wp.y+=sel==='tech'?0:1.5;
+  cam.updateMatrixWorld();rx.setFromMatrixColumn(cam.matrixWorld,0);uy.setFromMatrixColumn(cam.matrixWorld,1);
+  const ww=(cam.right-cam.left)/zoomGoal,wh=(cam.top-cam.bottom)/zoomGoal;
+  if(innerWidth>700){const pw=panel.offsetWidth+30;wp.addScaledVector(rx,(pw/2)/innerWidth*ww)}else{const ph=panel.offsetHeight;wp.addScaledVector(uy,-(ph/2)/innerHeight*wh)}
+  tgtGoal.copy(wp)}
+ tgt.lerp(tgtGoal,1-Math.exp(-dt*3.5));cam.position.copy(tgt).add(OFF);cam.lookAt(tgt);cam.updateMatrixWorld();
+ Object.entries(objs).forEach(([id,o])=>{o.g.getWorldPosition(v);v.y+=o.head*o.g.scale.y;v.project(cam);
+  const d=lbl[id];d.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,-100%)`});
+ R.render(scene,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+const h0=location.hash.slice(1);if(byId[h0])setTimeout(()=>select(h0),1200);
+}
+</script>
+</body>
+</html>
